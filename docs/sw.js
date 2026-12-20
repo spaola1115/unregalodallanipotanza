@@ -3,7 +3,7 @@
 // Librerie Firebase e caratteri: hanno indirizzi con la versione, quindi basta la copia salvata.
 // I dati della caccia li tiene in memoria Firebase, non questo file.
 'use strict';
-const CACHE = 'caccia-v3';
+const CACHE = 'caccia-v4';
 const FILE = ['./', 'index.html', 'app.css', 'config.js', 'common.js', 'matcher.js', 'cruciverba.js', 'player.js',
   'db.js', 'firebase.js', 'locale.js', 'manifest.webmanifest', 'icone/icona-192.png'];
 const ESTERNI = /^https:\/\/(www\.gstatic\.com\/firebasejs\/|fonts\.googleapis\.com\/|fonts\.gstatic\.com\/)/;

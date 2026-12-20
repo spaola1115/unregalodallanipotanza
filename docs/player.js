@@ -5,8 +5,22 @@
   const prova = new URLSearchParams(location.search).has('prova');
   const CHIAVE = 'caccia-progresso-v1';
   const CHIAVE_ALBUM = 'caccia-album-v1';
-  const STELLA = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 1.5l2.6 7.1 7.6.3-6 4.6 2.1 7.3L12 16.6l-6.3 4.2 2.1-7.3-6-4.6 7.6-.3z"/></svg>';
-  const CUORE = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21s-7.5-4.6-10-9.3C.4 8.4 2.2 4.5 6 4.5c2.4 0 4.3 1.3 6 3.6 1.7-2.3 3.6-3.6 6-3.6 3.8 0 5.6 3.9 4 7.2C19.5 16.4 12 21 12 21z"/></svg>';
+  // Un ramo d'abete con le bacche: l'unico ornamento, uguale ovunque.
+  const RAMETTO = (() => {
+    const dueDec = n => n.toFixed(1);
+    let aghi = '', rami = '';
+    for (const lato of [-1, 1]) {
+      rami += `M100 24Q${100 + lato * 45} 34 ${100 + lato * 88} 14`;
+      for (let k = 1; k <= 17; k++) {
+        const t = k / 17.5, u = 1 - t, l = 13 - 7 * t;
+        const x = u * u * 100 + 2 * u * t * (100 + lato * 45) + t * t * (100 + lato * 88), y = u * u * 24 + 2 * u * t * 34 + t * t * 14;
+        aghi += `M${dueDec(x)} ${dueDec(y)}l${dueDec(lato * l * .75)} ${dueDec(-l * .8)}M${dueDec(x)} ${dueDec(y)}l${dueDec(lato * l * .9)} ${dueDec(l * .45)}`;
+      }
+    }
+    return `<svg class="rametto" viewBox="0 0 200 44" fill="none" stroke="currentColor" stroke-linecap="round" aria-hidden="true"><path stroke-width="1.3" d="${rami}"/><path stroke-width=".9" d="${aghi}"/><g class="bacche" fill="currentColor"><circle cx="94.5" cy="25" r="4.3"/><circle cx="105.5" cy="25" r="4.3"/><circle cx="100" cy="17" r="4.3"/></g></svg>`;
+  })();
+  // Le tappe senza titolo si chiamano "Tappa 3": e' gia' scritto in alto, non serve ripeterlo.
+  const nomeTappa = p => /^Tappa \d+$/.test(p.titolo || '') ? '' : p.titolo || '';
   const CAMERA = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.6"/></svg>';
   const SBAGLIATO = ['Non è questa… la memoria a volte inganna.', 'Ci siete quasi, pensateci ancora.', 'Mmh, non proprio. Riprovate!', 'Non è questa, ma non arrendetevi.'];
   const ETICHETTE = { riddle: 'Indovinello', puzzle: 'Enigma', task: 'Prova', photo: 'Un ricordo da ritrovare' };
@@ -106,15 +120,14 @@
       g = await db.leggi('gioco/principale', { cache: true });
       ps = await db.leggiTutti('passiGioco', { cache: true });
     } catch (e) {
-      return errore('Non riesco a caricare la caccia. Controllate la connessione e riprovate.');
+      return errore('Non riesco ad aprire la pagina. Controllate la connessione e riprovate.');
     }
-    if (!g) return errore('La caccia al tesoro non è ancora pronta.');
+    if (!g) return errore('Non è ancora il momento. Riprovate più tardi.');
     gioco = g.dati;
     const mappa = {};
     ps.forEach(x => { mappa[x.id] = x.dati; });
     gioco.passi = (gioco.ordine || []).map(id => mappa[id]).filter(Boolean);
-    if (!gioco.passi.length) return errore('La caccia al tesoro non è ancora pronta.');
-    document.title = gioco.titolo || 'Caccia al tesoro';
+    if (!gioco.passi.length) return errore('Non è ancora il momento. Riprovate più tardi.');
     adattaGriglia();
     album = leggiAlbum();
     st = leggi() || await ripresa() || nuovoStato();
@@ -145,7 +158,7 @@
   }
 
   function errore(testo) {
-    app.innerHTML = `<div class="schermo avvio"><div class="stella">${STELLA}</div><p>${esc(testo)}</p><button class="btn" id="ancora">Riprova</button></div>`;
+    app.innerHTML = `<div class="schermo avvio">${RAMETTO}<p>${esc(testo)}</p><button class="btn" id="ancora">Riprova</button></div>`;
     document.getElementById('ancora').onclick = () => location.reload();
   }
 
@@ -156,6 +169,8 @@
   function disegna() {
     clearInterval(intervallo);
     tentativiFoto = 0;
+    // Prima della lettera niente deve far capire che e' una caccia al tesoro, nemmeno il nome della pagina.
+    document.title = st.fase === 'intro' ? 'Buon Natale' : gioco.titolo || 'Caccia al tesoro';
     window.scrollTo(0, 0);
     if (consulta && st.fase === 'tappa') return vistaConsulta();
     consulta = false;
@@ -178,14 +193,15 @@
   /* ---------- Busta e lettera ---------- */
 
   function busta() {
+    const iniziale = String(gioco.firma || '').trim().split(/\s+/).pop().charAt(0).toUpperCase() || 'N';
     app.innerHTML = `${banner()}<div class="scena-busta" id="scena">
-      <p class="titolo-caccia">${esc(gioco.titolo || 'Caccia al tesoro')}</p>
+      ${gioco.dataLettera ? `<p class="occasione">${esc(gioco.dataLettera)}</p>` : ''}
       <p class="destinatari">${esc(gioco.destinatari || 'Per voi')}</p>
       <button class="busta" id="apri" aria-label="Apri la lettera">
         <span class="fondo"></span><span class="dentro"></span><span class="tasca"></span><span class="lembo"></span>
-        <span class="sigillo">${CUORE}</span>
+        <span class="sigillo"><b>${esc(iniziale)}</b></span>
       </button>
-      <p class="invito">Tocca il sigillo per aprire la lettera</p>
+      <p class="invito">Toccate il sigillo per aprire la lettera</p>
     </div>`;
     const b = document.getElementById('apri');
     b.onclick = () => {
@@ -203,12 +219,16 @@
       : '<p class="vuota"></p>').join('');
   }
 
+  // Righe brevi e strofe separate: e' una poesia, e si impagina come tale.
+  const classeTesto = t => { const r = String(t || '').split('\n'); return r.length > 4 && r.every(x => x.length < 90) ? 'testo versi' : 'testo'; };
+
   function lettera() {
     const testo = gioco.intro || 'Siete pronti?';
     const dopo = Math.min(0.4 + testo.split('\n').length * 0.4, 5.4).toFixed(1);
     app.innerHTML = `${banner()}<div class="schermo"><article class="lettera">
+      ${RAMETTO}
       ${gioco.dataLettera ? `<p class="data">${esc(gioco.dataLettera)}</p>` : ''}
-      <div class="testo">${righeLettera(testo, 0.4)}</div>
+      <div class="${classeTesto(testo)}">${righeLettera(testo, 0.4)}</div>
       ${gioco.firma ? `<p class="firma" style="animation-delay:${dopo}s">${esc(gioco.firma)}</p>` : ''}
       <div class="chiusura" style="animation-delay:${dopo}s"><button class="btn largo" id="via">Iniziamo</button></div>
     </article></div>`;
@@ -250,8 +270,7 @@
 
   function presenta() {
     app.innerHTML = `${banner()}<div class="schermo"><section class="foglio cruci">
-      <div class="tipo">Il vostro cruciverba</div>
-      <h1>Per ogni tappa, una parola</h1>
+      <h1>Il vostro cruciverba</h1>
       <p class="corpo">${esc(G().testo || 'Ogni tappa vi porterà a una parola da scrivere qui. Quando sarà completo, le caselle colorate vi sveleranno l\'ultimo segreto.')}</p>
       ${grigliaHtml(null, false)}
       ${definizioni()}
@@ -274,7 +293,7 @@
   function etichettaAvanti() {
     const ultima = indice() + 1 >= gioco.passi.length;
     if (!ultima) return 'Prossima tappa';
-    return conSegreto() ? 'Verso la parola nascosta' : 'Vai al tesoro';
+    return conSegreto() ? 'Verso la parola nascosta' : 'Leggete l\'ultima lettera';
   }
 
   function schermoGriglia() {
@@ -395,23 +414,15 @@
     return `<button class="btn largo" id="fatto">Prova superata!</button>`;
   }
 
-  const DOPO_BUSTA = {
-    photo: 'Aprite la busta: vi dirà dove andare. Quando trovate il ricordo, fotografatelo.',
-    puzzle: 'Aprite la busta e risolvete l\'enigma che contiene.',
-    riddle: 'Aprite la busta e scrivete qui la risposta.',
-    task: 'Aprite la busta e superate la prova.'
-  };
-
   function tappa() {
     const i = indice(), p = gioco.passi[i], visti = st.indizi[p.id] || 0, ind = p.indizi || [];
     app.innerHTML = `${banner()}<div class="schermo">
       ${testataTappa(i, true)}
       <section class="foglio" id="foglio">
-        <div class="tipo">${p.conBusta ? 'Indizio' : ETICHETTE[p.tipo]}</div>
-        <h1>${esc(p.titolo)}</h1>
+        <div class="tipo">${ETICHETTE[p.tipo]}</div>
+        ${nomeTappa(p) ? `<h1>${esc(nomeTappa(p))}</h1>` : ''}
         <p class="corpo">${esc(p.testo)}</p>
         ${p.immagine ? `<img class="foto-stampata" src="${esc(p.immagine)}" alt="">` : ''}
-        ${p.conBusta ? `<div class="dopo-busta"><span>Quando avrete la busta</span><p>${DOPO_BUSTA[p.tipo]}</p></div>` : ''}
         ${bloccoAzione(p)}
         ${ind.length ? `<div class="indizi">
           ${visti ? `<ol>${ind.slice(0, visti).map(t => `<li>${esc(t)}</li>`).join('')}</ol>` : ''}
@@ -423,9 +434,15 @@
     collega(p);
   }
 
+  // Solo con ?prova=1: chi prova da casa propria non ha davanti gli oggetti da fotografare.
+  function saltaProva() {
+    if (!prova || !(st.fase === 'tappa' || puzzleDaFare(gioco.passi[indice()]))) return '';
+    return `<button type="button" class="btn salta" id="salta">Solo in prova: ${st.fase === 'tappa' ? 'fate finta di averlo trovato' : 'saltate il puzzle'}</button>`;
+  }
+
   function aiuto() {
     const sblocco = ['tappa', 'griglia', 'segreto'].includes(st.fase) || (st.fase === 'superata' && puzzleDaFare(gioco.passi[indice()]));
-    return `<details class="aiuto"><summary>${sblocco ? 'Bloccati? Chiamate i nipoti' : 'Area organizzatore'}</summary>
+    return `${saltaProva()}<details class="aiuto"><summary>${sblocco ? 'Bloccati? Chiamate la nipotanza' : 'Area organizzatore'}</summary>
       <form id="aiuto" autocomplete="off">
         <input type="password" id="cod-org" placeholder="Codice organizzatore" aria-label="Codice organizzatore">
         <div class="riga">
@@ -437,6 +454,8 @@
   }
 
   function collegaAiuto() {
+    const salta = document.getElementById('salta');
+    if (salta) salta.onclick = () => st.fase === 'tappa' ? passa() : risolviPuzzle(gioco.passi[indice()]);
     const f = document.getElementById('aiuto');
     if (!f) return;
     f.onsubmit = ev => {
@@ -555,8 +574,8 @@
       esito.textContent = 'Non riesco a leggere questa foto. Scattatene un\'altra.';
       return;
     }
-    zona.innerHTML = `<figure class="polaroid analisi"><div class="stampa"><img src="${img.src}" alt="La vostra foto"></div><figcaption>Vediamo un po'…</figcaption></figure>`;
-    const pol = zona.querySelector('.polaroid');
+    zona.innerHTML = `<figure class="ritratto analisi"><div class="stampa"><img src="${img.src}" alt="La vostra foto"></div><figcaption>Vediamo un po'…</figcaption></figure>`;
+    const pol = zona.querySelector('.ritratto');
     bott.style.display = 'none';
     esito.className = 'esito';
     esito.textContent = '';
@@ -587,7 +606,7 @@
     bott.querySelector('span').textContent = 'Scatta un\'altra foto';
     esito.className = 'esito no';
     esito.textContent = tentativiFoto >= 3
-      ? 'Ancora no. Se siete sicuri che sia quello giusto, chiamate i nipoti.'
+      ? 'Ancora no. Se siete sicuri che sia quello giusto, chiamate la nipotanza.'
       : 'Non sembra quello giusto. Se lo è, avvicinatevi e tenete fermo il telefono.';
     scuoti();
   }
@@ -608,6 +627,8 @@
 
   const puzzleDaFare = p => !!(p && p.dopo && p.dopo.tipo === 'puzzle' && p.dopo.img && !st.puzzle[p.id]);
 
+  const didascalia = p => nomeTappa(p) ? `<figcaption>${esc(nomeTappa(p))}</figcaption>` : '';
+
   function superata() {
     const i = indice(), p = gioco.passi[i], foto = album[p.id], v = voceDi(p.id), d = p.dopo;
     const bloccato = puzzleDaFare(p);
@@ -617,8 +638,8 @@
     app.innerHTML = `${banner()}<div class="schermo">
       <section class="foglio superata">
         ${foto
-          ? `<figure class="polaroid"><div class="stampa"><img src="${esc(foto)}" alt=""></div><figcaption>${esc(p.titolo)}</figcaption></figure>`
-          : `<div class="cuore">${CUORE}</div><h1>Bravi!</h1>`}
+          ? `<figure class="ritratto"><div class="stampa"><img src="${esc(foto)}" alt=""></div>${didascalia(p)}</figure>`
+          : `${RAMETTO}<h1>Bravi!</h1>`}
         <p class="dedica">${esc(p.successo || (foto ? 'Trovato!' : 'Avanti così.'))}</p>
         ${d ? secondoIndizio(p) : ''}
         <button class="btn largo" id="avanti" ${bloccato ? 'hidden' : ''}>${etichetta}</button>
@@ -706,22 +727,24 @@
 
   function finale() {
     let neve = '';
-    for (let i = 0; i < 36; i++) {
-      const d = 2 + Math.random() * 5;
+    for (let i = 0; i < 22; i++) {
+      const d = 2 + Math.random() * 3;
       neve += `<i style="left:${(Math.random() * 100).toFixed(1)}%;width:${d.toFixed(1)}px;height:${d.toFixed(1)}px;opacity:${(.3 + Math.random() * .5).toFixed(2)};animation-duration:${(7 + Math.random() * 9).toFixed(1)}s;animation-delay:-${(Math.random() * 12).toFixed(1)}s"></i>`;
     }
     const foto = gioco.passi.filter(p => album[p.id]);
     app.innerHTML = `${banner()}<div class="neve" aria-hidden="true">${neve}</div><div class="schermo">
       <article class="lettera finale">
+        ${RAMETTO}
         <h1>Buon Natale</h1>
         ${st.inizio && st.fine ? `<p class="tempo">Ce l'avete fatta in ${durata(st.fine - st.inizio)}</p>` : ''}
-        <div class="testo">${righeLettera(gioco.finale || 'Avete trovato il tesoro!', 0.3)}</div>
+        <div class="${classeTesto(gioco.finale)}">${righeLettera(gioco.finale || 'Avete trovato il tesoro!', 0.3)}</div>
         ${gioco.immagineFinale ? `<img class="foto-stampata" src="${esc(gioco.immagineFinale)}" alt="">` : ''}
         ${gioco.firma ? `<p class="firma">${esc(gioco.firma)}</p>` : ''}
       </article>
-      ${G() ? `<section class="foglio cruci ricordo">${grigliaHtml(null, true)}</section>` : ''}
+      ${G() ? `<section class="foglio cruci ricordo">${grigliaHtml(null, true)}
+        <ol class="parole-finali">${G().voci.slice().sort((a, b) => a.num - b.num).map(v => `<li><b>${v.num}</b> ${esc(st.parole[v.id] || '')}</li>`).join('')}</ol></section>` : ''}
       ${foto.length ? `<section class="album"><h2>I ricordi che avete ritrovato</h2><div class="griglia-album">
-        ${foto.map(p => `<figure class="polaroid"><div class="stampa"><img src="${esc(album[p.id])}" alt=""></div><figcaption>${esc(p.titolo)}</figcaption></figure>`).join('')}
+        ${foto.map(p => `<figure class="ritratto"><div class="stampa"><img src="${esc(album[p.id])}" alt=""></div>${didascalia(p)}</figure>`).join('')}
       </div></section>` : ''}
       ${aiuto()}
     </div>`;

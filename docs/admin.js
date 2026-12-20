@@ -9,8 +9,7 @@
     task: { nome: 'Prova', testo: 'Cosa devono fare' }
   };
   const AIUTO_TESTO = {
-    photo: 'Di solito porta al nipote che consegna la busta. La busta poi indica il luogo da fotografare.',
-    puzzle: 'Di solito porta al nipote che consegna la busta con l\'enigma da risolvere.'
+    photo: 'Deve portare al luogo o all\'oggetto da fotografare.'
   };
   const parolaDi = p => Cruciverba.soloLettere(p.parola);
   const MAX_RIF = 4;
@@ -31,7 +30,7 @@
     return {
       id: uid(), tipo, titolo: '', testo: '', immagine: null, risposte: '', indizi: '', successo: '',
       tolleranza: 'normale', rif: [], verifica: 'button', timer: 0,
-      nipote: '', busta: '', parola: '', definizione: '',
+      parola: '', definizione: '',
       dopoTipo: '', dopoTesto: '', audio: null, puzzleImg: null, puzzleRapporto: 1, puzzlePezzi: 3
     };
   }
@@ -194,7 +193,6 @@
       org: hashRisposta(s, doc.codice),
       passi: giocate.map((p, i) => ({
         id: p.id, tipo: p.tipo, titolo: p.titolo.trim() || `Tappa ${i + 1}`, testo: p.testo, immagine: p.immagine,
-        conBusta: !!String(p.nipote || '').trim(),
         indizi: righe(p.indizi), successo: p.successo,
         risposte: righe(p.risposte).map(r => hashRisposta(s, r)),
         verifica: p.verifica, timer: p.tipo === 'task' ? Math.max(0, Number(p.timer) || 0) : 0,
@@ -350,7 +348,7 @@
   }
 
   const CAMPI_FILE = {
-    titolo: 'titolo', testo: 'indizio nell\'app', nipote: 'chi consegna la busta', busta: 'testo della busta',
+    titolo: 'titolo', testo: 'indizio nell\'app',
     dopoTipo: 'tipo di secondo indizio', dopoTesto: 'secondo indizio', audio: 'suono', puzzleImg: 'immagine del puzzle',
     successo: 'ricordo dopo la tappa', indizi: 'aiutini', definizione: 'definizione nel cruciverba', risposte: 'risposte'
   };
@@ -467,7 +465,6 @@
     const m = problemi(p);
     const dettagli = [TIPI[p.tipo].nome];
     if (p.dopoTipo) dettagli.push('poi ' + DOPO_BREVE[p.dopoTipo]);
-    if (String(p.nipote || '').trim()) dettagli.push('busta: ' + p.nipote.trim());
     if (parolaDi(p)) dettagli.push(parolaDi(p));
     return m.length
       ? `<small class="manca">${esc(dettagli.join(' · '))} · ${esc(m.join(', '))}: non verrà giocata</small>`
@@ -491,15 +488,13 @@
         </select></label>
         ${campoTesto('Titolo', p.titolo, `data-campo="titolo" ${attr}`)}
         ${campoArea(TIPI[p.tipo].testo, p.testo, `data-campo="testo" data-sommario ${attr}`, AIUTO_TESTO[p.tipo])}
-        ${campoTesto('Chi consegna la busta', p.nipote, `data-campo="nipote" data-sommario ${attr}`, 'Solo per te, i giocatori non lo vedono. Lascia vuoto se la tappa non ha una busta.')}
-        ${campoArea('Cosa c\'è scritto nella busta', p.busta, `data-campo="busta" ${attr}`, 'Promemoria per preparare le buste di carta: non compare nell\'app.')}
         <div class="campo"><span>Immagine da mostrare (facoltativa)</span>${immagineCampo('immagine', p.immagine, p.id)}</div>
         ${corpoVerifica(p)}
         ${bloccoDopo(p)}
         ${campoTesto('Parola nel cruciverba', p.parola, `data-campo="parola" data-sommario ${attr}`, 'La scriveranno nella griglia dopo aver superato la tappa. Spazi e accenti non contano. Vuota = nessuna parola.')}
         ${campoTesto('Definizione nel cruciverba', p.definizione, `data-campo="definizione" ${attr}`, 'Facoltativa: compare accanto al numero della tappa quando la superano.')}
         ${campoArea('Indizi', p.indizi, `data-campo="indizi" ${attr}`, 'Uno per riga: i giocatori li sbloccano uno alla volta.')}
-        ${campoArea('Ricordo o dedica dopo aver superato la tappa', p.successo, `data-campo="successo" ${attr}`, 'Facoltativo. Compare scritto a mano, sotto la loro foto.')}
+        ${campoArea('Ricordo o dedica dopo aver superato la tappa', p.successo, `data-campo="successo" ${attr}`, 'Facoltativo. Compare sotto la loro foto.')}
         <button type="button" class="btn secondario piccolo elimina" data-az="elimina" ${attr}>Elimina tappa</button>
       </div>
     </details>`;
@@ -525,7 +520,7 @@
       </section>
       <section class="riquadro">
         <h2>La caccia</h2>
-        ${campoTesto('Titolo', doc.titolo, 'data-doc="titolo"')}
+        ${campoTesto('Titolo', doc.titolo, 'data-doc="titolo"', 'Compare solo dopo la lettera, come nome della pagina.')}
         ${campoTesto('Scritta sulla busta', doc.destinatari, 'data-doc="destinatari"', 'Per esempio: Per i nostri grandi')}
         ${campoTesto('Data in cima alla lettera', doc.dataLettera, 'data-doc="dataLettera"')}
         ${campoArea('Lettera iniziale', doc.intro, 'data-doc="intro" style="min-height:11em"', 'Compare riga dopo riga quando aprono la busta.')}
