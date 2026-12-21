@@ -255,8 +255,10 @@
   }
 
   // In versi come le lettere, se e' scritto in versi; altrimenti un paragrafo.
-  const testoCruci = t => t.split('\n').length > 1 && t.split('\n').every(x => x.length < 90)
-    ? `<div class="testo versi">${righeLettera(t, 0)}</div>` : `<p class="corpo">${esc(t)}</p>`;
+  const inVersi = t => t.split('\n').length > 1 && t.split('\n').every(x => x.length < 90);
+  const testoTappa = (t, classe, ritardo) => inVersi(t)
+    ? `<div class="testo versi ${classe}">${righeLettera(t, ritardo || 0)}</div>` : `<p class="corpo ${classe}">${esc(t)}</p>`;
+  const testoCruci = t => testoTappa(t, '');
   const titoloCruci = () => G().titolo || 'Il vostro cruciverba';
 
   function presenta() {
@@ -410,7 +412,8 @@
       <section class="foglio" id="foglio">
         <div class="tipo">${ETICHETTE[p.tipo]}</div>
         ${nomeTappa(p) ? `<h1>${esc(nomeTappa(p))}</h1>` : ''}
-        <p class="corpo">${esc(p.testo)}</p>
+        ${p.apertura ? testoTappa(p.apertura, 'apertura') : ''}
+        ${testoTappa(p.testo, 'indovinello', p.apertura ? Math.min(p.apertura.split('\n').length * 0.4, 2) : 0)}
         ${p.immagine ? `<img class="foto-stampata" src="${esc(p.immagine)}" alt="">` : ''}
         ${bloccoAzione(p)}
         ${ind.length ? `<div class="indizi">
@@ -654,7 +657,7 @@
     }
     return `<div class="secondo-indizio">
       <span class="etichetta-indizio">${d.tipo === 'puzzle' ? 'Componete il puzzle' : d.tipo === 'suono' ? 'Ascoltate bene' : 'Il prossimo indizio'}</span>
-      ${d.testo ? `<p class="corpo">${esc(d.testo)}</p>` : ''}
+      ${d.testo ? testoTappa(d.testo, 'indovinello') : ''}
       ${contenuto}
     </div>`;
   }

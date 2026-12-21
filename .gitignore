@@ -17,3 +17,6 @@ Foto/
 
 # Testi della caccia scritti in Word.
 *.docx
+
+# Bozze degli indovinelli (contengono le soluzioni).
+Indovinelli.md

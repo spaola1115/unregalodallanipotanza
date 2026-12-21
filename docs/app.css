@@ -128,6 +128,11 @@ body.gioco {
 /* Versi: se uno non sta sulla riga, il seguito rientra. */
 .lettera .testo.versi p, .foglio .testo.versi p { font-size: 1.13rem; margin: 0; padding-left: 1.1em; text-indent: -1.1em; line-height: 1.42; text-wrap: pretty; }
 .foglio .testo.versi { margin: 0 0 1.4rem; font-style: italic; }
+.foglio .testo.versi.apertura { font-style: normal; margin-bottom: 1.1rem; }
+.foglio .indovinello { font-style: italic; }
+.foglio .testo.versi.indovinello p { font-size: 1.12rem; }
+#foglio { padding-left: 21px; padding-right: 21px; }
+.secondo-indizio .testo.versi { text-align: left; }
 .foglio .testo.versi p { animation: emerge .9s ease-out backwards; }
 .lettera .testo.versi p.vuota { height: 1.15em; }
 @keyframes emerge { from { opacity: 0; } }

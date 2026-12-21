@@ -28,7 +28,7 @@
   }
   function nuovoPasso(tipo) {
     return {
-      id: uid(), tipo, titolo: '', testo: '', immagine: null, risposte: '', indizi: '', successo: '',
+      id: uid(), tipo, titolo: '', apertura: '', testo: '', immagine: null, risposte: '', indizi: '', successo: '',
       tolleranza: 'normale', rif: [], verifica: 'button', timer: 0,
       parola: '', definizione: '',
       dopoTipo: '', dopoTesto: '', audio: null, puzzleImg: null, puzzleRapporto: 1, puzzlePezzi: 3
@@ -192,7 +192,7 @@
       intro: doc.intro, finale: doc.finale, immagineFinale: doc.immagineFinale, sale: s,
       org: hashRisposta(s, doc.codice),
       passi: giocate.map((p, i) => ({
-        id: p.id, tipo: p.tipo, titolo: p.titolo.trim() || `Tappa ${i + 1}`, testo: p.testo, immagine: p.immagine,
+        id: p.id, tipo: p.tipo, titolo: p.titolo.trim() || `Tappa ${i + 1}`, apertura: p.apertura || '', testo: p.testo, immagine: p.immagine,
         indizi: righe(p.indizi), successo: p.successo,
         risposte: righe(p.risposte).map(r => hashRisposta(s, r)),
         verifica: p.verifica, timer: p.tipo === 'task' ? Math.max(0, Number(p.timer) || 0) : 0,
@@ -348,7 +348,7 @@
   }
 
   const CAMPI_FILE = {
-    titolo: 'titolo', testo: 'indizio nell\'app',
+    titolo: 'titolo', apertura: 'introduzione', testo: 'indizio nell\'app',
     dopoTipo: 'tipo di secondo indizio', dopoTesto: 'secondo indizio', audio: 'suono', puzzleImg: 'immagine del puzzle',
     successo: 'ricordo dopo la tappa', indizi: 'aiutini', definizione: 'definizione nel cruciverba', risposte: 'risposte'
   };
@@ -487,6 +487,7 @@
           ${Object.keys(TIPI).map(t => `<option value="${t}" ${p.tipo === t ? 'selected' : ''}>${TIPI[t].nome}</option>`).join('')}
         </select></label>
         ${campoTesto('Titolo', p.titolo, `data-campo="titolo" ${attr}`)}
+        ${campoArea('Introduzione (facoltativa)', p.apertura, `data-campo="apertura" ${attr}`, 'In carattere normale, prima dell\'indovinello. L\'indovinello e il secondo indizio compaiono in corsivo.')}
         ${campoArea(TIPI[p.tipo].testo, p.testo, `data-campo="testo" data-sommario ${attr}`, AIUTO_TESTO[p.tipo])}
         <div class="campo"><span>Immagine da mostrare (facoltativa)</span>${immagineCampo('immagine', p.immagine, p.id)}</div>
         ${corpoVerifica(p)}
