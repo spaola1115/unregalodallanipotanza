@@ -211,6 +211,11 @@ body.gioco {
   gap: 2px; justify-content: center; margin: 4px auto 20px;
 }
 .griglia .vuoto { display: block; }
+.griglia .etichetta { display: flex; align-items: center; justify-content: flex-end; gap: 1px; padding-right: 2px; color: var(--bordeaux, #8c2230); font-family: var(--libro); font-size: calc(var(--cella) * .56); font-weight: 600; line-height: 1; font-variant-numeric: lining-nums; }
+.griglia .etichetta.v { flex-direction: column; justify-content: flex-end; padding: 0 0 2px; gap: 0; }
+.griglia .etichetta b { font-weight: 600; }
+.griglia .etichetta svg { flex: none; width: calc(var(--cella) * .4); height: calc(var(--cella) * .4); fill: none; stroke: currentColor; stroke-width: 1.2; stroke-linecap: round; stroke-linejoin: round; }
+.griglia .etichetta.v svg { transform: rotate(90deg); }
 .griglia .cella {
   position: relative; display: grid; place-items: center; background: #fffefa; border: 1px solid var(--abete-chiaro);
   font-family: var(--libro); color: var(--testo-carta); transition: background .2s;

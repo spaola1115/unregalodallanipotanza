@@ -175,23 +175,40 @@
   }
 
   // Disegno. opz: lettere, etichette {id: testo}, classiVoce {id: "classe"}, segreto [[r,c]...]
+  // Il numero di ogni parola sta nella casella vuota che la precede, con una freccetta nella sua direzione.
+  // Se quella casella non e' libera, il numero torna dentro la prima casella della parola.
+  const FRECCIA = '<svg viewBox="0 0 10 10" aria-hidden="true"><path d="M1.5 5h6.5M5.4 2.4 8 5 5.4 7.6"/></svg>';
   function html(schema, opz) {
     opz = opz || {};
-    const lett = opz.lettere || {}, celle = {}, inizio = {}, segr = {};
+    const lett = opz.lettere || {}, celle = {}, inizio = {}, fuori = {}, segr = {};
     for (const v of schema.voci) {
       celleVoce(v).forEach(([r, c]) => {
         const k = chiave(r, c);
         (celle[k] = celle[k] || []).push(v.id);
       });
-      const k0 = chiave(v.r, v.c), et = (opz.etichette || {})[v.id];
-      if (et != null) inizio[k0] = inizio[k0] ? inizio[k0] + '·' + et : String(et);
+    }
+    let minR = 0, minC = 0;
+    for (const v of schema.voci) {
+      const et = (opz.etichette || {})[v.id];
+      if (et == null) continue;
+      const r = v.d === 'v' ? v.r - 1 : v.r, c = v.d === 'o' ? v.c - 1 : v.c, k = chiave(r, c);
+      if (!celle[k] && !fuori[k]) {
+        fuori[k] = { et: String(et), d: v.d };
+        minR = Math.min(minR, r); minC = Math.min(minC, c);
+      } else {
+        const k0 = chiave(v.r, v.c);
+        inizio[k0] = inizio[k0] ? inizio[k0] + '·' + et : String(et);
+      }
     }
     (opz.segreto || []).forEach(([r, c], i) => { segr[chiave(r, c)] = i + 1; });
-    let s = `<div class="griglia" style="--w:${schema.w}" role="img" aria-label="Cruciverba">`;
-    for (let r = 0; r < schema.h; r++) {
-      for (let c = 0; c < schema.w; c++) {
+    let s = `<div class="griglia" style="--w:${schema.w - minC}" role="img" aria-label="Cruciverba">`;
+    for (let r = minR; r < schema.h; r++) {
+      for (let c = minC; c < schema.w; c++) {
         const k = chiave(r, c), ids = celle[k];
-        if (!ids) { s += '<span class="vuoto"></span>'; continue; }
+        if (!ids) {
+          s += fuori[k] ? `<span class="etichetta ${fuori[k].d}"><b>${fuori[k].et}</b>${FRECCIA}</span>` : '<span class="vuoto"></span>';
+          continue;
+        }
         const classi = ['cella'].concat(ids.map(id => (opz.classiVoce || {})[id] || '')).concat(segr[k] ? ['segreta'] : []);
         s += `<span class="${classi.join(' ').trim()}" data-k="${k}" data-voci="${ids.join(' ')}">` +
           (inizio[k] ? `<b class="num">${inizio[k]}</b>` : '') +
