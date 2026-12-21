@@ -361,6 +361,10 @@
   // Una tappa con la stessa parola gia' presente viene solo completata nei campi vuoti, senza duplicarla
   // e senza toccare quello che hai gia' scritto. "rimuovi" elenca le parole delle tappe da eliminare.
   function aggiungiTappe(d) {
+    // "rinomina": { "VECCHIA": "NUOVA" } cambia la parola di una tappa senza spostarla ne' perderne le foto.
+    const rinomina = {};
+    Object.keys(d.rinomina || {}).forEach(k => { const a = Cruciverba.soloLettere(k), b = Cruciverba.soloLettere(d.rinomina[k]); if (a && b) rinomina[a] = b; });
+    const parolaNuova = x => rinomina[parolaDi(x)] || parolaDi(x);
     const togli = (d.rimuovi || []).map(w => Cruciverba.soloLettere(w)).filter(Boolean);
     const corrisponde = x => [x.parola, x.titolo].concat(righe(x.risposte)).some(v => togli.includes(Cruciverba.soloLettere(v)));
     const daTogliere = doc.passi.filter(corrisponde);
@@ -368,15 +372,17 @@
     const nuove = [], completamenti = [];
     for (const p of d.passi) {
       const w = Cruciverba.soloLettere(p.parola);
-      const esistente = w && restanti.find(x => parolaDi(x) === w);
+      const esistente = w && restanti.find(x => parolaNuova(x) === w);
       if (esistente) completamenti.push([esistente, p]);
       else nuove.push(Object.assign(nuovoPasso(p.tipo || 'photo'), p, { id: uid() }));
     }
     const msg = [];
+    const rinominate = restanti.filter(x => rinomina[parolaDi(x)]);
+    if (rinominate.length) msg.push(`Cambio la parola: ${rinominate.map(x => parolaDi(x) + ' diventa ' + rinomina[parolaDi(x)]).join(', ')}.`);
     if (daTogliere.length) msg.push(`Elimino ${daTogliere.length === 1 ? 'la tappa' : 'le tappe'}: ${daTogliere.map(x => x.titolo || parolaDi(x) || 'senza titolo').join(', ')}.`);
     if (nuove.length) msg.push(`Aggiungo ${nuove.length} tappe.`);
     if (completamenti.length) {
-      msg.push(`Alle tappe già presenti (${completamenti.map(c => parolaDi(c[0])).join(', ')}) aggiungo ciò che manca` +
+      msg.push(`Alle tappe già presenti (${completamenti.map(c => parolaNuova(c[0])).join(', ')}) aggiungo ciò che manca` +
         (Array.isArray(d.sovrascrivi) && d.sovrascrivi.length ? '.' : ', senza cambiare quello che hai scritto.'));
     }
     // "sovrascrivi": campi delle tappe che il file sostituisce anche se sono gia' scritti.
@@ -388,6 +394,7 @@
     if (d.schemaTesto) msg.push('Imposto lo schema disegnato del cruciverba.');
     msg.push('Il resto della caccia resta com\'è. Procedo?');
     if (!confirm(msg.join('\n'))) return;
+    rinominate.forEach(x => { x.parola = rinomina[parolaDi(x)]; });
     const vuoto = v => v == null || v === '' || (Array.isArray(v) && !v.length);
     for (const [es, p] of completamenti) {
       for (const k of Object.keys(p)) {
