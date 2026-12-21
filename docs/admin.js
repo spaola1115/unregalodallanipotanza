@@ -349,7 +349,7 @@
 
   const CAMPI_FILE = {
     titolo: 'titolo', apertura: 'introduzione', testo: 'indizio nell\'app',
-    dopoTipo: 'tipo di secondo indizio', dopoTesto: 'secondo indizio', audio: 'suono', puzzleImg: 'immagine del puzzle',
+    dopoTipo: 'tipo di secondo indizio', dopoTesto: 'secondo indizio', audio: 'suono', puzzleImg: 'immagine del puzzle', puzzlePezzi: 'pezzi del puzzle',
     successo: 'ricordo dopo la tappa', indizi: 'aiutini', definizione: 'definizione nel cruciverba', risposte: 'risposte'
   };
   const CAMPI_CACCIA = {
@@ -618,9 +618,9 @@
     try {
       const img = await caricaImmagine(file);
       if (t.dataset.img === 'puzzleImg') {
-        // Disegno a linee: PNG, che resta nitido e leggero.
+        // JPEG: anche un disegno a colori resta sotto il limite di Firebase.
         const c = ridimensiona(img, 800), p = trova(t.dataset.passo);
-        p.puzzleImg = c.toDataURL('image/png');
+        p.puzzleImg = c.toDataURL('image/jpeg', 0.86);
         p.puzzleRapporto = +(c.width / c.height).toFixed(3);
       } else {
         // Firebase accetta al massimo circa 1 MB per tappa: immagini contenute.
