@@ -242,13 +242,6 @@
 
   /* ---------- Cruciverba ---------- */
 
-  const posizione = id => gioco.passi.findIndex(p => p.id === id);
-  function sbloccata(v) {
-    if (st.parole[v.id] || st.fase === 'segreto' || st.fase === 'fine') return true;
-    const i = indice(), p = posizione(v.id);
-    return p >= 0 && (p < i || (p === i && (st.fase === 'superata' || st.fase === 'griglia')));
-  }
-
   function grigliaHtml(attiva, mostraSegreto) {
     const g = G(), cls = {}, et = {};
     for (const v of g.voci) {
@@ -261,13 +254,6 @@
     });
   }
 
-  function definizioni() {
-    return `<ol class="definizioni">${G().voci.slice().sort((a, b) => a.num - b.num).map(v => {
-      const aperta = sbloccata(v);
-      return `<li class="${st.parole[v.id] ? 'fatta' : ''}"><b>${v.num}</b><span>${aperta && v.def ? esc(v.def) : `Tappa ${v.num}`}</span><small>${v.n} lettere</small></li>`;
-    }).join('')}</ol>`;
-  }
-
   // In versi come le lettere, se e' scritto in versi; altrimenti un paragrafo.
   const testoCruci = t => t.split('\n').length > 1 && t.split('\n').every(x => x.length < 90)
     ? `<div class="testo versi">${righeLettera(t, 0)}</div>` : `<p class="corpo">${esc(t)}</p>`;
@@ -278,7 +264,6 @@
       <h1>${esc(titoloCruci())}</h1>
       ${testoCruci(G().testo || 'Ogni tappa vi porterà a una parola da scrivere qui. Quando sarà completo, le caselle colorate vi sveleranno l\'ultimo segreto.')}
       ${grigliaHtml(null, false)}
-      ${definizioni()}
       <button class="btn largo" id="primo">Al primo indizio</button>
     </section></div>`;
     document.getElementById('primo').onclick = () => cambiaFase('tappa');
@@ -289,7 +274,6 @@
     app.innerHTML = `${banner()}<div class="schermo">${testataTappa(i, false)}<section class="foglio cruci">
       <div class="tipo">${esc(titoloCruci())}</div>
       ${grigliaHtml(null, false)}
-      ${definizioni()}
       <button class="btn largo" id="torna">Torna all'indizio</button>
     </section></div>`;
     document.getElementById('torna').onclick = () => { consulta = false; disegna(); };

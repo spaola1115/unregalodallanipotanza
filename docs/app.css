@@ -229,11 +229,6 @@ body.gioco {
 .griglia .conflitto .l { color: var(--bordeaux); }
 .griglia .conflitto { background: #f5d9d8; }
 .griglia .segreta { background: #ecd493; border-color: var(--oro-scuro); }
-.definizioni { list-style: none; margin: 0 0 1.5rem; padding: 0; }
-.definizioni li { display: grid; grid-template-columns: 1.4em 1fr auto; gap: 8px; align-items: baseline; font-size: 1.08rem; padding: .28em 0; border-bottom: 1px solid var(--filo); }
-.definizioni b { color: var(--bordeaux); font-weight: 600; font-variant-numeric: lining-nums; }
-.definizioni small { color: var(--tenue-carta); white-space: nowrap; font-size: 1rem; }
-.definizioni li.fatta { color: var(--tenue-carta); }
 .voce-info { text-align: center; font-size: 1.15rem; margin: 0 0 .9rem; }
 .voce-info b { color: var(--bordeaux); font-variant-numeric: lining-nums; }
 .gioco input.parola-cruci { text-align: center; text-transform: uppercase; letter-spacing: .2em; font-size: 1.45rem; font-weight: 500; }
