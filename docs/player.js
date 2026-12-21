@@ -268,10 +268,15 @@
     }).join('')}</ol>`;
   }
 
+  // In versi come le lettere, se e' scritto in versi; altrimenti un paragrafo.
+  const testoCruci = t => t.split('\n').length > 1 && t.split('\n').every(x => x.length < 90)
+    ? `<div class="testo versi">${righeLettera(t, 0)}</div>` : `<p class="corpo">${esc(t)}</p>`;
+  const titoloCruci = () => G().titolo || 'Il vostro cruciverba';
+
   function presenta() {
     app.innerHTML = `${banner()}<div class="schermo"><section class="foglio cruci">
-      <h1>Il vostro cruciverba</h1>
-      <p class="corpo">${esc(G().testo || 'Ogni tappa vi porterà a una parola da scrivere qui. Quando sarà completo, le caselle colorate vi sveleranno l\'ultimo segreto.')}</p>
+      <h1>${esc(titoloCruci())}</h1>
+      ${testoCruci(G().testo || 'Ogni tappa vi porterà a una parola da scrivere qui. Quando sarà completo, le caselle colorate vi sveleranno l\'ultimo segreto.')}
       ${grigliaHtml(null, false)}
       ${definizioni()}
       <button class="btn largo" id="primo">Al primo indizio</button>
@@ -282,7 +287,7 @@
   function vistaConsulta() {
     const i = indice();
     app.innerHTML = `${banner()}<div class="schermo">${testataTappa(i, false)}<section class="foglio cruci">
-      <div class="tipo">Il vostro cruciverba</div>
+      <div class="tipo">${esc(titoloCruci())}</div>
       ${grigliaHtml(null, false)}
       ${definizioni()}
       <button class="btn largo" id="torna">Torna all'indizio</button>
@@ -299,7 +304,7 @@
   function schermoGriglia() {
     const i = indice(), v = voceDi(st.id), fatta = !!st.parole[v.id];
     app.innerHTML = `${banner()}<div class="schermo">${testataTappa(i, false)}<section class="foglio cruci" id="foglio">
-      <div class="tipo">Il vostro cruciverba</div>
+      <div class="tipo">${esc(titoloCruci())}</div>
       <h1>${fatta ? 'Esatto!' : 'Scrivete la parola'}</h1>
       ${grigliaHtml(v.id, false)}
       <p class="voce-info"><b>${v.num}</b> ${v.def ? esc(v.def) + ' · ' : ''}${v.n} lettere</p>

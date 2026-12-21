@@ -23,7 +23,7 @@
     return {
       titolo: 'Caccia al tesoro di Natale', destinatari: '', dataLettera: 'Natale 2026', firma: '', intro: '', finale: '', immagineFinale: null,
       codice: String(Math.floor(1000 + Math.random() * 9000)), sale: uid(), passi: [],
-      segreto: '', testoCruciverba: '', schemaTesto: '', griglia: null
+      segreto: '', titoloCruciverba: '', testoCruciverba: '', schemaTesto: '', griglia: null
     };
   }
   function nuovoPasso(tipo) {
@@ -129,7 +129,7 @@
     if (!voci.length) return null;
     const segr = Cruciverba.soloLettere(doc.segreto);
     return {
-      w: g.w, h: g.h, testo: doc.testoCruciverba || '', voci,
+      w: g.w, h: g.h, titolo: doc.titoloCruciverba || '', testo: doc.testoCruciverba || '', voci,
       segreto: segr && g.segreto && !g.segreto.mancanti.length ? { celle: g.segreto.celle, hash: Cruciverba.impronta(s, segr) } : null
     };
   }
@@ -354,7 +354,7 @@
   };
   const CAMPI_CACCIA = {
     titolo: 'titolo', destinatari: 'scritta sulla busta', dataLettera: 'data della lettera', intro: 'lettera iniziale',
-    firma: 'firma', finale: 'lettera finale', testoCruciverba: 'testo sopra il cruciverba', segreto: 'parola nascosta'
+    firma: 'firma', finale: 'lettera finale', titoloCruciverba: 'titolo del cruciverba', testoCruciverba: 'testo sopra il cruciverba', segreto: 'parola nascosta'
   };
 
   // File con sole tappe (e magari lo schema del cruciverba): si aggiungono, il resto resta com'è.
@@ -531,6 +531,7 @@
       </section>
       <section class="riquadro">
         <h2>Cruciverba</h2>
+        ${campoTesto('Titolo del cruciverba', doc.titoloCruciverba, 'data-doc="titoloCruciverba"', 'Se lo lasci vuoto: Il vostro cruciverba')}
         ${campoArea('Testo sopra il cruciverba vuoto', doc.testoCruciverba, 'data-doc="testoCruciverba"', 'Compare subito dopo la lettera iniziale. Se lo lasci vuoto c\'è un testo già pronto.')}
         ${campoTesto('Parola nascosta', doc.segreto, 'data-doc="segreto"', 'Le sue lettere si colorano nel cruciverba, in ordine. Alla fine la scrivono per aprire la lettera finale.')}
         <div id="anteprima-cruci">${anteprima()}</div>

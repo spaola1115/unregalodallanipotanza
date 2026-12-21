@@ -126,7 +126,9 @@ body.gioco {
 .lettera .testo p { font-size: 1.22rem; line-height: 1.5; margin: 0 0 .9rem; animation: emerge .9s ease-out backwards; overflow-wrap: anywhere; }
 .lettera .testo p.vuota { height: .2em; margin: 0; }
 /* Versi: se uno non sta sulla riga, il seguito rientra. */
-.lettera .testo.versi p { font-size: 1.13rem; margin: 0; padding-left: 1.1em; text-indent: -1.1em; line-height: 1.42; text-wrap: pretty; }
+.lettera .testo.versi p, .foglio .testo.versi p { font-size: 1.13rem; margin: 0; padding-left: 1.1em; text-indent: -1.1em; line-height: 1.42; text-wrap: pretty; }
+.foglio .testo.versi { margin: 0 0 1.4rem; font-style: italic; }
+.foglio .testo.versi p { animation: emerge .9s ease-out backwards; }
 .lettera .testo.versi p.vuota { height: 1.15em; }
 @keyframes emerge { from { opacity: 0; } }
 .lettera .firma { text-align: right; font-family: var(--corsivo); font-size: 2.15rem; line-height: 1.2; color: var(--bordeaux); margin: 1.5rem 0 1.7rem; animation: emerge .9s ease-out backwards; }
