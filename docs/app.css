@@ -231,8 +231,6 @@ body.gioco {
 .griglia .futura { background: #fffefa; border-color: #94a89a; }
 .griglia .risolta { background: #eaf0e6; border-color: var(--abete-chiaro); }
 .griglia .attiva { background: #f7e9c8; border-color: var(--oro-scuro); }
-.griglia .conflitto .l { color: var(--bordeaux); }
-.griglia .conflitto { background: #f5d9d8; }
 .griglia .segreta { background: #ecd493; border-color: var(--oro-scuro); }
 .voce-info { text-align: center; font-size: 1.15rem; margin: 0 0 .9rem; }
 .voce-info b { color: var(--bordeaux); font-variant-numeric: lining-nums; }

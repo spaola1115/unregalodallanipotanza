@@ -242,15 +242,25 @@
 
   /* ---------- Cruciverba ---------- */
 
-  function grigliaHtml(attiva, mostraSegreto) {
+  // senzaLettere: durante la caccia le parole gia' scritte aiuterebbero troppo con gli incroci.
+  function grigliaHtml(attiva, mostraSegreto, senzaLettere) {
     const g = G(), cls = {}, et = {};
     for (const v of g.voci) {
       et[v.id] = v.num;
       cls[v.id] = st.parole[v.id] ? 'risolta' : v.id === attiva ? 'attiva' : 'futura';
     }
     return Cruciverba.html(g, {
-      lettere: Cruciverba.lettere(g, st.parole), etichette: et, classiVoce: cls,
+      lettere: senzaLettere ? {} : Cruciverba.lettere(g, st.parole), etichette: et, classiVoce: cls,
       segreto: mostraSegreto && g.segreto ? g.segreto.celle : null
+    });
+  }
+
+  // Solo le caselle di una parola, nella sua direzione e con il suo numero.
+  function parolaHtml(v) {
+    const sola = { id: v.id, r: 0, c: 0, d: v.d, n: v.n }, w = st.parole[v.id];
+    return Cruciverba.html({ w: v.d === 'o' ? v.n : 1, h: v.d === 'v' ? v.n : 1, voci: [sola] }, {
+      lettere: w ? Cruciverba.lettere({ voci: [sola] }, st.parole) : {},
+      etichette: { [v.id]: v.num }, classiVoce: { [v.id]: w ? 'risolta' : 'attiva' }
     });
   }
 
@@ -275,7 +285,7 @@
     const i = indice();
     app.innerHTML = `${banner()}<div class="schermo">${testataTappa(i, false)}<section class="foglio cruci">
       <div class="tipo">${esc(titoloCruci())}</div>
-      ${grigliaHtml(null, false)}
+      ${grigliaHtml(null, false, true)}
       <button class="btn largo" id="torna">Torna all'indizio</button>
     </section></div>`;
     document.getElementById('torna').onclick = () => { consulta = false; disegna(); };
@@ -289,11 +299,12 @@
 
   function schermoGriglia() {
     const i = indice(), v = voceDi(st.id), fatta = !!st.parole[v.id];
+    const completo = G().voci.every(x => st.parole[x.id]);
     app.innerHTML = `${banner()}<div class="schermo">${testataTappa(i, false)}<section class="foglio cruci" id="foglio">
       <div class="tipo">${esc(titoloCruci())}</div>
       <h1>${fatta ? 'Esatto!' : 'Scrivete la parola'}</h1>
-      ${grigliaHtml(v.id, false)}
-      <p class="voce-info"><b>${v.num}</b> ${v.def ? esc(v.def) + ' · ' : ''}${v.n} lettere</p>
+      ${completo ? grigliaHtml(v.id, false) : parolaHtml(v)}
+      <p class="voce-info">${v.def ? esc(v.def) + ' · ' : ''}${v.n} lettere</p>
       ${fatta
         ? `<button class="btn largo" id="avanti">${etichettaAvanti()}</button>`
         : `<form class="azione" id="form-parola" autocomplete="off">
@@ -304,22 +315,15 @@
     collegaAiuto();
     if (fatta) { document.getElementById('avanti').onclick = avanti; return; }
     const inp = document.getElementById('parola');
-    const base = Cruciverba.lettere(G(), st.parole);
-    const celle = Cruciverba.celleVoce(v);
-    const mostra = w => {
-      celle.forEach(([r, c], k) => {
-        const el = app.querySelector(`.griglia [data-k="${r},${c}"]`), b = base[r + ',' + c];
-        el.querySelector('.l').textContent = w[k] || b || '';
-        el.classList.toggle('conflitto', !!(w[k] && b && w[k] !== b));
-      });
-    };
+    const celle = app.querySelectorAll('.griglia .cella .l');
+    const mostra = w => celle.forEach((el, k) => { el.textContent = w[k] || ''; });
     const controlla = completa => {
       const w = Cruciverba.soloLettere(inp.value);
       if (w.length === v.n && Cruciverba.impronta(gioco.sale, w) === v.hash) return completaParola(v, w);
       if (completa || w.length >= v.n) {
         const e = document.getElementById('esito');
         e.className = 'esito no';
-        e.textContent = w.length < v.n ? `Servono ${v.n} lettere.` : 'Non è la parola giusta. Contate le lettere e guardate gli incroci.';
+        e.textContent = w.length < v.n ? `Servono ${v.n} lettere.` : 'Non è la parola giusta. Contate le lettere e riprovate.';
         if (completa) scuoti();
       }
     };
