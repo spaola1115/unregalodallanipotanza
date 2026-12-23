@@ -201,7 +201,6 @@
         <span class="fondo"></span><span class="dentro"></span><span class="tasca"></span><span class="lembo"></span>
         <span class="sigillo"><b>${esc(iniziale)}</b></span>
       </button>
-      <p class="invito">Toccate il sigillo per aprire la lettera</p>
     </div>`;
     const b = document.getElementById('apri');
     b.onclick = () => {
@@ -239,6 +238,18 @@
       cambiaFase(G() ? 'presenta' : 'tappa');
     };
   }
+
+  /* ---------- Frasi del Senato ---------- */
+
+  // Una frase per tappa, nell'ordine di gioco; quelle per gli errori si alternano.
+  const FRASI_FOTO = ['Vista acuta, Senato.', 'Colto nel segno.', 'Nulla sfugge al Senato.', 'Occhio esperto non inganna.',
+    'Il Senato ha buona mira.', 'Uno scatto da veri senatori.', 'Dritti al cuore dei ricordi.', 'L\'ultimo scatto, e che scatto.'];
+  const FRASI_PAROLA = ['La saggezza del Senato si vede.', 'Il Senato non sbaglia un colpo.', 'Memoria di ferro, Senato!', 'Deliberato all\'unanimità!',
+    'La nipotanza si inchina.', 'Così parlò il Senato.', 'L\'esperienza non si improvvisa.', 'Il Senato ha compiuto l\'opera.'];
+  const FRASI_ERRORE = ['Mozione respinta: non è questa la parola.', 'Il Senato si riunisca di nuovo: la parola è un\'altra.',
+    'La nipotanza solleva un\'obiezione. Riprovate.', 'Anche i più saggi, a volte, si sbagliano. Riprovate.', 'Respinta anche questa. Consultatevi, senza litigare.'];
+  const frase = (elenco, i) => elenco[Math.max(0, i) % elenco.length];
+  let erroriParola = 0;
 
   /* ---------- Cruciverba ---------- */
 
@@ -302,7 +313,7 @@
     const completo = G().voci.every(x => st.parole[x.id]);
     app.innerHTML = `${banner()}<div class="schermo">${testataTappa(i, false)}<section class="foglio cruci" id="foglio">
       <div class="tipo">${esc(titoloCruci())}</div>
-      <h1>${fatta ? 'Esatto!' : 'Scrivete la parola'}</h1>
+      <h1>${fatta ? esc(frase(FRASI_PAROLA, i)) : 'Scrivete la parola'}</h1>
       ${completo ? grigliaHtml(v.id, false) : parolaHtml(v)}
       <p class="voce-info">${v.def ? esc(v.def) + ' · ' : ''}${v.n} lettere</p>
       ${fatta
@@ -323,7 +334,7 @@
       if (completa || w.length >= v.n) {
         const e = document.getElementById('esito');
         e.className = 'esito no';
-        e.textContent = w.length < v.n ? `Servono ${v.n} lettere.` : 'Non è la parola giusta. Contate le lettere e riprovate.';
+        e.textContent = w.length < v.n ? `Il Senato conti meglio: servono ${v.n} lettere.` : frase(FRASI_ERRORE, erroriParola++);
         if (completa) scuoti();
       }
     };
@@ -635,8 +646,8 @@
       <section class="foglio superata">
         ${foto
           ? `<figure class="ritratto"><div class="stampa"><img src="${esc(foto)}" alt=""></div>${didascalia(p)}</figure>`
-          : `${RAMETTO}<h1>Bravi!</h1>`}
-        <p class="dedica">${esc(p.successo || (foto ? 'Trovato!' : 'Avanti così.'))}</p>
+          : `${RAMETTO}<h1>${esc(frase(FRASI_FOTO, i))}</h1>`}
+        ${p.successo || foto ? `<p class="dedica">${esc(p.successo || frase(FRASI_FOTO, i))}</p>` : ''}
         ${d ? secondoIndizio(p) : ''}
         <button class="btn largo" id="avanti" ${bloccato ? 'hidden' : ''}>${etichetta}</button>
       </section>
@@ -660,7 +671,7 @@
            <p class="esito" id="esito-puzzle" role="status">Toccate due pezzi per scambiarli.</p>`;
     }
     return `<div class="secondo-indizio">
-      <span class="etichetta-indizio">${d.tipo === 'puzzle' ? 'Componete il puzzle' : d.tipo === 'suono' ? 'Ascoltate bene' : 'Il prossimo indizio'}</span>
+      <span class="etichetta-indizio">${d.tipo === 'puzzle' ? 'Componete il puzzle' : d.tipo === 'suono' ? 'Ascoltate bene' : 'E ora, la parola'}</span>
       ${d.testo ? testoTappa(d.testo, 'indovinello') : ''}
       ${contenuto}
     </div>`;
