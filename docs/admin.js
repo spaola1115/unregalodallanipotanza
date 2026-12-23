@@ -368,7 +368,16 @@
     const togli = (d.rimuovi || []).map(w => Cruciverba.soloLettere(w)).filter(Boolean);
     const corrisponde = x => [x.parola, x.titolo].concat(righe(x.risposte)).some(v => togli.includes(Cruciverba.soloLettere(v)));
     const daTogliere = doc.passi.filter(corrisponde);
-    const restanti = doc.passi.filter(x => !daTogliere.includes(x));
+    // Due tappe con la stessa parola (dopo la rinomina): resta quella con piu' foto di riferimento.
+    const doppie = [];
+    const nelFile = d.passi.map(p => Cruciverba.soloLettere(p.parola)).filter(Boolean);
+    nelFile.forEach(w => {
+      const uguali = doc.passi.filter(x => !daTogliere.includes(x) && parolaNuova(x) === w);
+      if (uguali.length < 2) return;
+      const tieni = uguali.reduce((a, b) => ((b.rif || []).length > (a.rif || []).length ? b : a));
+      doppie.push(...uguali.filter(x => x !== tieni));
+    });
+    const restanti = doc.passi.filter(x => !daTogliere.includes(x) && !doppie.includes(x));
     const nuove = [], completamenti = [];
     for (const p of d.passi) {
       const w = Cruciverba.soloLettere(p.parola);
@@ -380,11 +389,18 @@
     const rinominate = restanti.filter(x => rinomina[parolaDi(x)]);
     if (rinominate.length) msg.push(`Cambio la parola: ${rinominate.map(x => parolaDi(x) + ' diventa ' + rinomina[parolaDi(x)]).join(', ')}.`);
     if (daTogliere.length) msg.push(`Elimino ${daTogliere.length === 1 ? 'la tappa' : 'le tappe'}: ${daTogliere.map(x => x.titolo || parolaDi(x) || 'senza titolo').join(', ')}.`);
+    if (doppie.length) msg.push(`Elimino le copie doppie: ${doppie.map(x => parolaDi(x)).join(', ')}.`);
     if (nuove.length) msg.push(`Aggiungo ${nuove.length} tappe.`);
     if (completamenti.length) {
       msg.push(`Alle tappe già presenti (${completamenti.map(c => parolaNuova(c[0])).join(', ')}) aggiungo ciò che manca` +
         (Array.isArray(d.sovrascrivi) && d.sovrascrivi.length ? '.' : ', senza cambiare quello che hai scritto.'));
     }
+    // "ordine": parole nell'ordine di gioco; le tappe non elencate restano in fondo.
+    const ordine = (Array.isArray(d.ordine) ? d.ordine : []).map(w => Cruciverba.soloLettere(w));
+    const posto = x => { const i = ordine.indexOf(parolaNuova(x)); return i < 0 ? ordine.length : i; };
+    const unite = restanti.concat(nuove);
+    const finali = ordine.length ? unite.slice().sort((a, b) => posto(a) - posto(b)) : unite;
+    if (finali.some((x, i) => x !== unite[i])) msg.push(`Rimetto le tappe in ordine: ${finali.map(x => parolaNuova(x) || x.titolo || 'senza titolo').join(', ')}.`);
     // "sovrascrivi": campi delle tappe che il file sostituisce anche se sono gia' scritti.
     const sovrascrivi = Array.isArray(d.sovrascrivi) ? d.sovrascrivi : [];
     if (completamenti.length && sovrascrivi.length) msg.push(`Nelle tappe già presenti sostituisco: ${sovrascrivi.map(k => CAMPI_FILE[k] || k).join(', ')}.`);
@@ -403,7 +419,7 @@
       if (vuoto(es.rif)) es.rif = p.rif || [];
     }
     generali.forEach(k => { doc[k] = d.caccia[k]; });
-    doc.passi = restanti.concat(nuove);
+    doc.passi = finali;
     if (d.schemaTesto) doc.schemaTesto = d.schemaTesto;
     ridisegna();
     modificato();
